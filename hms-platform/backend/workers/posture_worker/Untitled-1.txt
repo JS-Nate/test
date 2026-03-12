@@ -1,0 +1,199 @@
+# posture_worker.py
+import time
+import datetime as dt
+import os
+
+import cv2
+import numpy as np
+import mediapipe as mp
+
+from shared.bus import read_frame_bytes, write_module_state
+
+# =========================
+# Config
+# =========================
+MOVEMENT_DEPTH_THRESHOLD = 0.1
+POSTURE_STREAK_THRESHOLD = 30
+MOVEMENT_SMOOTHING_FRAMES = 5
+
+# Target processing rate
+TARGET_FPS = 8.0
+FRAME_INTERVAL = 1.0 / TARGET_FPS
+
+# =========================
+# PoseLandmarker model path
+# =========================
+THIS_DIR = os.path.dirname(os.path.abspath(__file__))
+
+def resolve_model_path() -> str:
+    candidates = [
+        os.path.join(THIS_DIR, "models", "pose_landmarker_lite.task"),
+        os.path.join(THIS_DIR, "models", "pose_landmarker_full.task"),
+        os.path.join(THIS_DIR, "pose_landmarker_lite.task"),
+        os.path.join(THIS_DIR, "pose_landmarker_full.task"),
+    ]
+    for p in candidates:
+        if os.path.exists(p):
+            return p
+    raise FileNotFoundError(
+        "Pose landmarker model not found. Tried:\n  - "
+        + "\n  - ".join(candidates)
+        + "\n\nFix: place the .task file in posture_worker/models/ or next to posture_worker.py."
+    )
+
+MODEL_PATH = resolve_model_path()
+
+# =========================
+# State variables
+# =========================
+prev_nose_z = None
+bad_posture_streak = 0
+recent_nose_z = []
+
+# FPS tracking
+last_fps_time = time.time()
+frame_counter = 0
+fps = 0.0
+
+# =========================
+# Helpers
+# =========================
+def decode_jpeg_bytes(frame_bytes):
+    try:
+        arr = np.frombuffer(frame_bytes, dtype=np.uint8)
+        return cv2.imdecode(arr, cv2.IMREAD_COLOR)
+    except Exception:
+        return None
+
+def evaluate_posture_from_landmarks(landmarks_xyz):
+    NOSE = 0
+    LEFT_SHOULDER = 11
+    RIGHT_SHOULDER = 12
+
+    nose = landmarks_xyz[NOSE]
+    ls = landmarks_xyz[LEFT_SHOULDER]
+    rs = landmarks_xyz[RIGHT_SHOULDER]
+
+    ls_xy = np.array([ls[0], ls[1]], dtype=float)
+    rs_xy = np.array([rs[0], rs[1]], dtype=float)
+    nose_xy = np.array([nose[0], nose[1]], dtype=float)
+    nose_z = float(nose[2])
+
+    shoulder_diff = abs(ls_xy[1] - rs_xy[1])
+    midpoint = (ls_xy + rs_xy) / 2.0
+    head_forward = nose_xy[0] - midpoint[0]
+
+    posture = "Good"
+    if shoulder_diff > 0.05:
+        posture = "Bad - Slouching"
+    elif head_forward > 0.05:
+        posture = "Bad - Forward Head"
+
+    return posture, nose_z, shoulder_diff, head_forward
+
+def build_landmarker():
+    from mediapipe.tasks import python
+    from mediapipe.tasks.python import vision
+
+    base_options = python.BaseOptions(model_asset_path=MODEL_PATH)
+    options = vision.PoseLandmarkerOptions(
+        base_options=base_options,
+        running_mode=vision.RunningMode.IMAGE,
+        num_poses=1,
+    )
+    return vision.PoseLandmarker.create_from_options(options)
+
+# =========================
+# Main worker
+# =========================
+def main():
+    global prev_nose_z, bad_posture_streak, recent_nose_z, fps, frame_counter, last_fps_time
+
+    landmarker = build_landmarker()
+    last_frame_bytes = None
+
+    while True:
+        t0 = time.time()
+
+        frame_bytes = read_frame_bytes()
+        if not frame_bytes:
+            time.sleep(0.01)
+            continue
+
+        # latest-only behavior: skip if frame did not change
+        if frame_bytes == last_frame_bytes:
+            time.sleep(0.005)
+            continue
+        last_frame_bytes = frame_bytes
+
+        frame = decode_jpeg_bytes(frame_bytes)
+        if frame is None:
+            continue
+
+        # Landmarker expects RGB
+        image_rgb = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
+        mp_image = mp.Image(image_format=mp.ImageFormat.SRGB, data=image_rgb)
+
+        posture = "Unknown"
+        movement_status = "Unknown"
+        depth_change = 0.0
+        has_pose = False
+
+        try:
+            result = landmarker.detect(mp_image)
+        except Exception:
+            result = None
+
+        if result and result.pose_landmarks and len(result.pose_landmarks) > 0:
+            has_pose = True
+            lm = result.pose_landmarks[0]
+            landmarks_xyz = [[p.x, p.y, p.z] for p in lm]
+
+            posture, nose_z, _, _ = evaluate_posture_from_landmarks(landmarks_xyz)
+
+            if "Bad" in posture:
+                bad_posture_streak += 1
+            else:
+                bad_posture_streak = 0
+
+            recent_nose_z.append(nose_z)
+            if len(recent_nose_z) > MOVEMENT_SMOOTHING_FRAMES:
+                recent_nose_z.pop(0)
+
+            avg_z = float(np.mean(recent_nose_z))
+            depth_change = abs(avg_z - prev_nose_z) if prev_nose_z is not None else 0.0
+            prev_nose_z = avg_z
+
+            if depth_change > MOVEMENT_DEPTH_THRESHOLD:
+                movement_status = "Moving Around"
+            elif bad_posture_streak >= POSTURE_STREAK_THRESHOLD:
+                movement_status = "Prolonged Bad Posture"
+            else:
+                movement_status = "Sitting Still"
+
+        frame_counter += 1
+        now = time.time()
+        if now - last_fps_time >= 1.0:
+            fps = frame_counter / (now - last_fps_time)
+            frame_counter = 0
+            last_fps_time = now
+
+        payload = {
+            "ts": dt.datetime.utcnow().isoformat() + "Z",
+            "module": "posture",
+            "posture": posture,
+            "movement_status": movement_status,
+            "bad_posture_streak": bad_posture_streak,
+            "depth_change": round(float(depth_change), 3),
+            "has_pose": has_pose,
+            "fps": round(float(fps), 2),
+        }
+
+        write_module_state("posture", payload)
+
+        elapsed = time.time() - t0
+        if elapsed < FRAME_INTERVAL:
+            time.sleep(FRAME_INTERVAL - elapsed)
+
+if __name__ == "__main__":
+    main()

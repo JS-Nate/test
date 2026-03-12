@@ -1,0 +1,62 @@
+SMR/Unchanged/venv1/
+primary_monitor_check.png
+samir/test.jpg
+/venv1/
+/voice/venv311
+/Voice Tracking Code/venv311
+/mermaid Diagrams
+/venvs
+/venv
+/hms-platform/venv
+/hms-platform/backend/services/camera_service/__pycache__
+/venv310
+/Posture Tracking Code/build
+/Posture Tracking Code/dist
+/hms-app
+/eeg/build
+/eeg/dist
+/Voice Tracking Code/build
+/Voice Tracking Code/dist
+hms-platform/runtime_frames/
+hms-platform/runtime_state/
+hms-platform/backend/api_gateway/__pycache__/main.cpython-310.pyc
+hms-platform/backend/runtime_frames/latest.jpg
+hms-platform/backend/runtime_state/camera.json
+hms-platform/backend/runtime_state/emotion.json
+hms-platform/backend/runtime_state/gaze.json
+hms-platform/backend/runtime_state/hr.json
+hms-platform/backend/runtime_state/mouse.json
+hms-platform/backend/runtime_state/posture.json
+hms-platform/backend/runtime_state/stress.json
+hms-platform/backend/runtime_state/voice.json
+hms-platform/backend/shared/__pycache__/bus.cpython-310.pyc
+hms-platform/runtime_frames/latest.jpg
+hms-platform/runtime_state/camera.json
+hms-platform/runtime_state/emotion.json
+hms-platform/runtime_state/gaze.json
+hms-platform/runtime_state/mouse.json
+hms-platform/runtime_state/posture.json
+hms-platform/runtime_state/stress.json
+hms-platform/runtime_state/voice.json
+hms-platform/runtime_frames/latest.jpg
+hms-platform/runtime_state/camera.json
+hms-platform/runtime_state/emotion.json
+hms-platform/runtime_state/gaze.json
+hms-platform/runtime_state/mouse.json
+hms-platform/runtime_state/posture.json
+hms-platform/runtime_state/stress.json
+hms-platform/runtime_state/voice.json
+hms-platform/backend/workers/mouse_worker/__pycache__/mouse_worker.cpython-310.pyc
+hms-platform/backend/workers/mouse_worker/__pycache__/mouse_worker.cpython-312.pyc
+hms-platform/backend/workers/posture_worker/__pycache__/posture_worker.cpython-310.pyc
+hms-platform/backend/workers/posture_worker/__pycache__/posture_worker.cpython-312.pyc
+hms-platform/backend/workers/gaze_worker/__pycache__/gaze_worker.cpython-310.pyc
+hms-platform/backend/workers/gaze_worker/__pycache__/gaze_worker.cpython-312.pyc
+hms-platform/backend/workers/hr_worker/__pycache__/hr_worker.cpython-310.pyc
+hms-platform/backend/workers/hr_worker/__pycache__/hr_worker.cpython-312.pyc
+hms-platform/backend/workers/mouse_worker/__pycache__/mouse_worker.cpython-310.pyc
+hms-platform/backend/workers/posture_worker/__pycache__/posture_worker.cpython-310.pyc
+hms-platform/backend/workers/stress_worker/__pycache__/stress_worker.cpython-310.pyc
+hms-platform/backend/workers/stress_worker/__pycache__/stress_worker.cpython-312.pyc
+hms-platform/backend/workers/voice_worker/__pycache__/voice_worker.cpython-310.pyc
+hms-platform/backend/workers/voice_worker/__pycache__/voice_worker.cpython-312.pyc

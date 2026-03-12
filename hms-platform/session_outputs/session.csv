@@ -1,0 +1,9 @@
+timestamp,room_temperature,room_pressure,room_humidity,room_light_intensity,skin_temperature,light_temperature,heart_rate,eye_tracking,room_noise,mouse_movement,body_posture,body_movement,voice,face_emotion,task_timestamp,eeg_theta,eeg_alpha,eeg_beta,task
+03/06/2026 13:07:10,,,,,,,91,CENTER,,active,Bad - Forward Head,Prolonged Bad Posture,,no_face,,,,,
+03/06/2026 13:07:11,,,,,,,86,CENTER,,active,Bad - Forward Head,Prolonged Bad Posture,,no_face,,,,,
+03/06/2026 13:07:12,,,,,,,86,CENTER,,active,Bad - Forward Head,Prolonged Bad Posture,,no_face,,,,,
+03/06/2026 13:07:13,,,,,,,82,CENTER,,active,Bad - Forward Head,Prolonged Bad Posture,,no_face,,,,,
+03/06/2026 13:07:14,,,,,,,82,CENTER,,active,Bad - Forward Head,Prolonged Bad Posture,,no_face,,,,,
+03/06/2026 13:07:15,,,,,,,82,CENTER,,active,Good,Sitting Still,,sad,,,,,
+03/06/2026 13:07:16,,,,,,,81,CENTER,,active,Bad - Forward Head,Sitting Still,,fear,,,,,
+03/06/2026 13:07:17,,,,,,,81,CENTER,,active,Bad - Forward Head,Sitting Still,,fear,,,,,

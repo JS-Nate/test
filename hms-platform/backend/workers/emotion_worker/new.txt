@@ -1,0 +1,134 @@
+import os
+import time
+import datetime as dt
+
+import cv2
+import numpy as np
+
+from shared.bus import read_frame_bytes, write_module_state
+
+# Quiet OpenCV / other libs if needed
+os.environ["TF_CPP_MIN_LOG_LEVEL"] = "2"
+
+# =========================
+# Emotion worker settings
+# =========================
+TARGET_HZ = 1.0
+FRAME_INTERVAL = 1.0 / TARGET_HZ
+FACE_SIZE_MIN = (40, 40)
+
+# Haar cascade for lightweight face detection
+face_cascade = cv2.CascadeClassifier(
+    cv2.data.haarcascades + "haarcascade_frontalface_default.xml"
+)
+
+
+def decode_jpeg_bytes(frame_bytes: bytes):
+    try:
+        arr = np.frombuffer(frame_bytes, dtype=np.uint8)
+        return cv2.imdecode(arr, cv2.IMREAD_COLOR)
+    except Exception:
+        return None
+
+
+def classify_emotion_placeholder(face_roi_bgr: np.ndarray) -> str:
+    """
+    Lightweight placeholder classifier.
+
+    For now, this does NOT perform real emotion recognition.
+    It only returns a stable label when a face is detected.
+
+    Later, you can replace this with:
+    - an ONNX emotion model
+    - a Torch model
+    - a custom heuristic model
+    """
+    if face_roi_bgr is None or face_roi_bgr.size == 0:
+        return "error"
+
+    return "face_detected"
+
+
+def main():
+    last_run = 0.0
+    last_frame_bytes = None
+
+    while True:
+        try:
+            now = time.time()
+
+            if (now - last_run) < FRAME_INTERVAL:
+                time.sleep(0.01)
+                continue
+
+            frame_bytes = read_frame_bytes()
+            if not frame_bytes:
+                time.sleep(0.01)
+                continue
+
+            # Skip repeated identical frames
+            if frame_bytes == last_frame_bytes:
+                time.sleep(0.01)
+                continue
+            last_frame_bytes = frame_bytes
+
+            frame = decode_jpeg_bytes(frame_bytes)
+            last_run = now
+
+            if frame is None:
+                payload = {
+                    "ts": dt.datetime.utcnow().isoformat() + "Z",
+                    "module": "emotion",
+                    "emotion": "decode_error",
+                    "face_count": 0,
+                    "hz": TARGET_HZ,
+                }
+                write_module_state("emotion", payload)
+                continue
+
+            gray = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)
+
+            faces = face_cascade.detectMultiScale(
+                gray,
+                scaleFactor=1.1,
+                minNeighbors=5,
+                minSize=FACE_SIZE_MIN
+            )
+
+            emotion = "no_face"
+
+            if len(faces) > 0:
+                # Pick the largest detected face instead of the first one
+                x, y, w, h = max(faces, key=lambda f: f[2] * f[3])
+                face_roi = frame[y:y + h, x:x + w]
+                emotion = classify_emotion_placeholder(face_roi)
+
+            payload = {
+                "ts": dt.datetime.utcnow().isoformat() + "Z",
+                "module": "emotion",
+                "emotion": emotion,
+                "face_count": int(len(faces)),
+                "hz": TARGET_HZ,
+            }
+
+            write_module_state("emotion", payload)
+
+        except Exception as e:
+            payload = {
+                "ts": dt.datetime.utcnow().isoformat() + "Z",
+                "module": "emotion",
+                "emotion": "error",
+                "face_count": 0,
+                "hz": TARGET_HZ,
+                "error": str(e),
+            }
+            try:
+                write_module_state("emotion", payload)
+            except Exception:
+                pass
+
+            time.sleep(0.2)
+
+
+if __name__ == "__main__":
+    main()

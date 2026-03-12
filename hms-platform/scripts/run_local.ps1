@@ -1,0 +1,1 @@
+# uvicorn api_gateway.main:app --port 8000
