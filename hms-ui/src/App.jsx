@@ -239,7 +239,7 @@ export default function App() {
               color: "#e8f0f8", letterSpacing: "-0.02em", lineHeight: 1.1,
             }}>
               Human Monitoring<br />
-              <span style={{ color: "#00e5a0" }}>System</span>
+              <span style={{ color: "#00e5a0" }}>Interface</span>
             </h1>
             <div style={{ display: "flex", gap: 20, marginTop: 14, flexWrap: "wrap" }}>
               {[
