@@ -1,22 +1,6 @@
-SMR/Unchanged/venv1/
-primary_monitor_check.png
-samir/test.jpg
-/venv1/
-/voice/venv311
-/Voice Tracking Code/venv311
-/mermaid Diagrams
-/venvs
-/venv
+
 /hms-platform/venv
 /hms-platform/backend/services/camera_service/__pycache__
-/venv310
-/Posture Tracking Code/build
-/Posture Tracking Code/dist
-/hms-app
-/eeg/build
-/eeg/dist
-/Voice Tracking Code/build
-/Voice Tracking Code/dist
 hms-platform/runtime_frames/
 hms-platform/runtime_state/
 hms-platform/backend/api_gateway/__pycache__/main.cpython-310.pyc
